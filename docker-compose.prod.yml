@@ -1,35 +1,31 @@
-version: '3.8'
+version: "3.9"
 
 services:
-  postgres:
-    image: postgres:15
+
+  db:
+    image: postgres:17
+    container_name: face_db
+    restart: always
     environment:
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: password
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
       POSTGRES_DB: face_db
-    ports:
-      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U user"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+    ports:
+      - "5434:5432"   # use different host port if 5433 is busy
 
-  app:
+  api:
     build: .
+    container_name: face_api
+    # restart: always
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/face_db
+      MODEL_PATH: models/mobilefacenet.tflite
     ports:
       - "8000:8000"
-    environment:
-      DATABASE_URL: postgresql://user:password@postgres:5432/face_db
-      MODEL_PATH: models/mobilefacenet.tflite
-    depends_on:
-      postgres:
-        condition: service_healthy
-    volumes:
-      - ./models:/app/models
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
 volumes:
   postgres_data:

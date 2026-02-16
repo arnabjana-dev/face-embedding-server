@@ -31,24 +31,27 @@ def init_db():
             )
         """)
         
-        # Create persons table
+        # Create persons table - with composite primary key (person_id, group_id)
         cur.execute("""
             CREATE TABLE IF NOT EXISTS persons (
-                person_id TEXT PRIMARY KEY,
+                person_id TEXT NOT NULL,
                 group_id TEXT NOT NULL REFERENCES groups(group_id) ON DELETE CASCADE,
                 name TEXT,
-                created_at BIGINT NOT NULL
+                created_at BIGINT NOT NULL,
+                PRIMARY KEY (person_id, group_id)
             )
         """)
         
-        # Create face_embeddings table
+        # Create face_embeddings table - update foreign key reference
         cur.execute("""
             CREATE TABLE IF NOT EXISTS face_embeddings (
                 id BIGSERIAL PRIMARY KEY,
-                person_id TEXT NOT NULL REFERENCES persons(person_id) ON DELETE CASCADE,
+                person_id TEXT NOT NULL,
+                group_id TEXT NOT NULL,
                 embedding BYTEA NOT NULL,
                 embedding_dim INT NOT NULL,
-                created_at BIGINT NOT NULL
+                created_at BIGINT NOT NULL,
+                FOREIGN KEY (person_id, group_id) REFERENCES persons(person_id, group_id) ON DELETE CASCADE
             )
         """)
         
@@ -58,7 +61,12 @@ def init_db():
         """)
         
         cur.execute("""
-            CREATE INDEX IF NOT EXISTS idx_face_embeddings_person_id ON face_embeddings(person_id)
+            CREATE INDEX IF NOT EXISTS idx_face_embeddings_person_group ON face_embeddings(person_id, group_id)
+        """)
+        
+        # Index on created_at for delta syncing
+        cur.execute("""
+            CREATE INDEX IF NOT EXISTS idx_face_embeddings_created_at ON face_embeddings(created_at)
         """)
         
         conn.commit()

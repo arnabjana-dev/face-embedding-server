@@ -64,3 +64,8 @@ def validate_image(file) -> bool:
         return True
     except Exception:
         return False
+    
+def validate_person_id_format(person_id: str) -> bool:
+    """Validate person ID format (alphanumeric and underscore only)"""
+    import re
+    return bool(re.match(r'^[a-zA-Z0-9_\-]+$', person_id))
